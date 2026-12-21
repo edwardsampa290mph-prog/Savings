@@ -22,6 +22,18 @@ import {
 import { applyTheme, isThemeId, type ThemeId } from "./theme";
 import { hashPin } from "./pin";
 import { todayISO } from "./utils";
+import type { ImportedRow } from "./spreadsheet-import";
+
+export type ImportMode = "fill" | "overwrite";
+
+export type ImportResult = {
+  filledDays: number;
+  updatedFields: number;
+  unchanged: number;
+  outOfRange: number;
+  completed: boolean;
+  crossed: number[];
+};
 
 type LogPayload = {
   date: string;
@@ -63,6 +75,7 @@ type TrackerState = {
   setSelectedDate: (date: string) => void;
   logDeposit: (payload: LogPayload) => { completed: boolean; crossed: number[] };
   updateCyclePlan: (plan: NextCyclePlan) => { completed: boolean };
+  importSpreadsheet: (rows: ImportedRow[], mode: ImportMode) => ImportResult;
   startNextCycle: (plan: NextCyclePlan) => void;
   addPurchase: (p: Omit<Purchase, "id">) => void;
   updatePurchase: (id: string, p: Omit<Purchase, "id">) => void;
@@ -126,9 +139,9 @@ function migrateV1(): { days?: DayEntry[]; purchases?: Purchase[] } | null {
 const initial = makeInitialCycle();
 
 function initialTheme(): ThemeId {
-  if (typeof document === "undefined") return "gold";
+  if (typeof document === "undefined") return "live";
   const t = document.documentElement.dataset.theme;
-  return isThemeId(t) ? t : "gold";
+  return isThemeId(t) ? t : "live";
 }
 
 export const useTracker = create<TrackerState>()(
@@ -199,6 +212,62 @@ export const useTracker = create<TrackerState>()(
         const snap = checkGoal(get().days, get().cycle);
         if (snap && !get().pendingComplete) set({ pendingComplete: snap });
         return { completed: !!snap, crossed };
+      },
+      importSpreadsheet: (rows, mode) => {
+        const { cycle, days } = get();
+        const prevTotal = computeStats(days, cycle).totalDeposited;
+        const byDate = new Map(rows.map((r) => [r.date, r]));
+        let filledDays = 0;
+        let updatedFields = 0;
+        let unchanged = 0;
+        let matched = 0;
+        let lastDate: string | null = null;
+        const nextDays = days.map((d) => {
+          const row = byDate.get(d.date);
+          if (!row) return d;
+          matched += 1;
+          const next = { ...d };
+          let changed = 0;
+          const take = <K extends "deposit" | "bankBalance">(key: K, value: DayEntry[K]) => {
+            if (value == null) return;
+            if (mode === "fill" && next[key] != null) return;
+            if (next[key] === value) return;
+            next[key] = value;
+            changed += 1;
+          };
+          const wasBlank = d.deposit == null;
+          take("deposit", row.deposit);
+          take("bankBalance", row.bankBalance);
+          if (row.notes && (mode === "overwrite" || !next.notes.trim()) && next.notes !== row.notes) {
+            next.notes = row.notes;
+            changed += 1;
+          }
+          if (changed === 0) {
+            unchanged += 1;
+            return d;
+          }
+          if (wasBlank && next.deposit != null) filledDays += 1;
+          updatedFields += changed;
+          if (!lastDate || d.date > lastDate) lastDate = d.date;
+          return next;
+        });
+        const outOfRange = rows.length - matched;
+        const nextTotal = computeStats(nextDays, cycle).totalDeposited;
+        const crossed = MILESTONE_THRESHOLDS.filter((t) => prevTotal < t && nextTotal >= t);
+        set((state) => ({
+          days: nextDays,
+          selectedDate: firstUnloggedDate(nextDays, todayISO()),
+          burstId: nextTotal > prevTotal ? state.burstId + 1 : state.burstId,
+          logTick: state.logTick + 1,
+          lastLoggedDate: lastDate ?? state.lastLoggedDate,
+          thousandBurst:
+            Math.floor(nextTotal / 1000) > Math.floor(prevTotal / 1000)
+              ? { id: (state.thousandBurst?.id ?? 0) + 1, mark: Math.floor(nextTotal / 1000) * 1000 }
+              : state.thousandBurst,
+        }));
+        const snap = checkGoal(get().days, get().cycle);
+        if (snap && !get().pendingComplete) set({ pendingComplete: snap });
+        return { filledDays, updatedFields, unchanged, outOfRange, completed: !!snap, crossed };
       },
       updateCyclePlan: (plan) => {
         const cycle = get().cycle;
@@ -369,7 +438,7 @@ export const useTracker = create<TrackerState>()(
         const storedDays = v1?.days?.length ? v1.days : get().days;
         const days = mergeCalendar(storedDays, cycle.startDate, cycle.endDate);
         const today = todayISO();
-        const theme = isThemeId(get().theme) ? get().theme : "gold";
+        const theme = isThemeId(get().theme) ? get().theme : "live";
         applyTheme(theme);
         set({
           days,
