@@ -84,7 +84,7 @@ export function DepositForm() {
   }
 
   return (
-    <section className="rounded-xl bg-panel p-5 shadow-[var(--shadow-border)] sm:p-6">
+    <section className="live-card relative rounded-xl bg-panel p-5 shadow-[var(--shadow-border)] sm:p-6">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="font-display text-2xl tracking-tight text-paper">

@@ -16,6 +16,7 @@ import { PastCycles } from "@/components/tracker/past-cycles";
 import { PinGate } from "@/components/tracker/pin-gate";
 import { PortfolioPage } from "@/components/tracker/portfolio-page";
 import { ReminderWatch } from "@/components/tracker/reminder-watch";
+import { SpreadsheetImport } from "@/components/tracker/spreadsheet-import";
 import { StatStrip } from "@/components/tracker/stat-strip";
 import { YearSnap } from "@/components/tracker/year-snap";
 import { useTracker } from "@/lib/store";
@@ -85,6 +86,9 @@ function SavingsPage({ resetToSeed }: { resetToSeed: () => void }) {
         </div>
       </div>
       <StatStrip />
+      <div className="mt-6">
+        <SpreadsheetImport />
+      </div>
       <div className="mt-6">
         <GrowthChart />
       </div>

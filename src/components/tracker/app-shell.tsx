@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Landmark, Wallet } from "lucide-react";
+import { Landmark, Sparkles, Wallet } from "lucide-react";
 import { ThemeMenu } from "./theme-menu";
 import { useTracker } from "@/lib/store";
-import { applyTheme } from "@/lib/theme";
+import { applyTheme, type ThemeId } from "@/lib/theme";
 import { cn, lusakaNow } from "@/lib/utils";
 
 const TABS = [
@@ -16,6 +16,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   const setSection = useTracker((s) => s.setSection);
   const theme = useTracker((s) => s.theme);
   const hydrated = useTracker((s) => s.hydrated);
+  const setTheme = useTracker((s) => s.setTheme);
+  const [previousTheme, setPreviousTheme] = useState<ThemeId>("gold");
+  const isLive = theme === "live";
+
+  function toggleLive() {
+    if (isLive) {
+      setTheme(previousTheme);
+    } else {
+      setPreviousTheme(theme);
+      setTheme("live");
+    }
+  }
 
   useEffect(() => {
     const id = window.setInterval(() => setClock(lusakaNow()), 15_000);
@@ -29,6 +41,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="relative min-h-dvh bg-ink text-paper">
+      <div aria-hidden="true" className="live-aurora">
+        <span className="blob-a" />
+        <span className="blob-b" />
+        <span className="blob-c" />
+        <span className="blob-d" />
+        <span className="grain" />
+      </div>
       <div aria-hidden="true" className="header-wash pointer-events-none absolute inset-x-0 top-0 h-72" />
       <header className="relative z-30 mx-auto flex max-w-[1120px] items-center justify-between gap-3 px-5 pt-6 pb-2 sm:px-8 sm:pt-8">
         <div className="flex items-baseline gap-3">
@@ -63,6 +82,19 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="live-dot size-1.5 rounded-full bg-sage" />
             {clock.time} CAT
           </span>
+          <button
+            type="button"
+            onClick={toggleLive}
+            aria-pressed={isLive}
+            aria-label={isLive ? "Turn off Live theme" : "Turn on Live theme"}
+            title={isLive ? "Live theme on" : "Go Live"}
+            className={cn(
+              "grid size-11 place-items-center rounded-full transition-colors duration-150",
+              isLive ? "text-sage-2 hover:bg-panel-2" : "text-mist hover:bg-panel-2 hover:text-paper",
+            )}
+          >
+            <Sparkles className={cn("size-4", isLive && "drop-shadow-[0_0_6px_var(--color-sage)]")} />
+          </button>
           <ThemeMenu />
         </div>
       </header>

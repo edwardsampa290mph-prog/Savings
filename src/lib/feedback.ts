@@ -1,6 +1,7 @@
 import type { ThemeId } from "./theme";
 
 const PITCH: Record<ThemeId, number> = {
+  live: 587,
   gold: 528,
   purple: 620,
   turquoise: 494,

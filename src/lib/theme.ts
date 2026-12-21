@@ -1,4 +1,5 @@
 export const THEMES = [
+  { id: "live", label: "Live", mode: "dark", swatch: ["#ff4fd8", "#3ef0c1"] },
   { id: "gold", label: "Gold", mode: "dark", swatch: ["#0c0d0c", "#7ea894"] },
   { id: "purple", label: "Purple", mode: "dark", swatch: ["#110e16", "#b48cff"] },
   { id: "turquoise", label: "Turquoise", mode: "light", swatch: ["#f4faf9", "#1d9a8c"] },

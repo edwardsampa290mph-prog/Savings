@@ -16,7 +16,7 @@ export const Route = createRootRoute({
         content:
           "A living K10-a-day savings and LuSE investment tracker — deposits, compounding, and stock milestones through July 2028.",
       },
-      { name: "theme-color", content: "#0c0d0c" },
+      { name: "theme-color", content: "#07081a" },
     ],
     links: [
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
@@ -32,11 +32,11 @@ export const Route = createRootRoute({
     ],
   }),
   component: () => (
-    <html lang="en" suppressHydrationWarning className="antialiased">
+    <html lang="en" suppressHydrationWarning data-theme="live" className="antialiased">
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var r=localStorage.getItem("k10-daily-v2");if(!r)return;var t=JSON.parse(r).state&&JSON.parse(r).state.theme;if(!t)return;document.documentElement.setAttribute("data-theme",t);if(t==="turquoise"||t==="red")document.documentElement.style.colorScheme="light";}catch(e){}})();`,
+            __html: `(function(){try{var r=localStorage.getItem("k10-daily-v2");var t=r&&JSON.parse(r).state&&JSON.parse(r).state.theme;if(!t)t="live";document.documentElement.setAttribute("data-theme",t);if(t==="turquoise"||t==="red")document.documentElement.style.colorScheme="light";}catch(e){}})();`,
           }}
         />
         <HeadContent />
